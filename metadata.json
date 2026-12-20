@@ -1,0 +1,6 @@
+{
+  "name": "Police Chase 3D",
+  "description": "High-speed 3D police pursuit driving game featuring a modern city, intelligent escape AI, 5 missions, unlockable police vehicles, dynamic lighting and rain, and responsive mobile and desktop controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
