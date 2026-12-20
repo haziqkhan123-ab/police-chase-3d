@@ -294,6 +294,78 @@ async function startServer() {
     res.json({ recorded: true });
   });
 
+  // Contact form inquiry endpoint (validates fields and stores atomically on disk)
+  const contactRateLimit = new Map<string, number>();
+  app.post('/api/contact', (req: Request, res: Response) => {
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now();
+    const lastSent = contactRateLimit.get(ip) ?? 0;
+    if (now - lastSent < 15000) {
+      res.status(429).json({
+        sent: false,
+        message: 'Please wait a few seconds before sending another message.',
+      });
+      return;
+    }
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+
+    if (name.length < 2 || name.length > 80) {
+      res.status(400).json({ sent: false, message: 'Please enter your name (2–80 characters).' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) {
+      res.status(400).json({ sent: false, message: 'Please enter a valid email address.' });
+      return;
+    }
+    if (message.length < 10 || message.length > 2000) {
+      res.status(400).json({
+        sent: false,
+        message: 'Please enter a message between 10 and 2,000 characters.',
+      });
+      return;
+    }
+
+    try {
+      const contactsFile = path.join(DATA_DIR, 'contacts.json');
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      let entries: Array<{ id: string; name: string; email: string; message: string; createdAt: string }> = [];
+      if (fs.existsSync(contactsFile)) {
+        try {
+          const raw = fs.readFileSync(contactsFile, 'utf8');
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) entries = parsed;
+        } catch {
+          entries = [];
+        }
+      }
+      entries.push({
+        id: crypto.randomBytes(8).toString('hex'),
+        name,
+        email,
+        message,
+        createdAt: new Date().toISOString(),
+      });
+      const tmpFile = `${contactsFile}.tmp`;
+      fs.writeFileSync(tmpFile, JSON.stringify(entries.slice(-500), null, 2), 'utf8');
+      fs.renameSync(tmpFile, contactsFile);
+      contactRateLimit.set(ip, now);
+      res.status(201).json({
+        sent: true,
+        message: 'Thank you. Your message has been received and saved.',
+      });
+    } catch {
+      res.status(500).json({
+        sent: false,
+        message: 'Could not save your message right now. Please try emailing directly.',
+      });
+    }
+  });
+
   // Request a single-use nonce before initiating a real rewarded ad
   app.post('/api/ads/rewarded/request', (req: Request, res: Response) => {
     const placement = String(req.body?.placement || '');
