@@ -701,6 +701,18 @@ async function startServer() {
   // Avoid unused warning for SESSION_SECRET reference
   void SESSION_SECRET;
 
+  // Serve Google Search Console verification file directly before SPA fallback
+  app.get('/googled76b598ca5c8891f.html', (_req, res) => {
+    const prodFile = path.resolve(process.cwd(), 'dist', 'googled76b598ca5c8891f.html');
+    const devFile = path.resolve(process.cwd(), 'public', 'googled76b598ca5c8891f.html');
+    const target = fs.existsSync(prodFile) ? prodFile : devFile;
+    if (fs.existsSync(target)) {
+      res.type('text/html').sendFile(target);
+      return;
+    }
+    res.status(404).send('Verification file not found');
+  });
+
   // Mount Vite middleware in dev, static build in production
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
