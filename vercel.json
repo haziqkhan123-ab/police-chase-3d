@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|src/|assets/|_vercel/|googled76b598ca5c8891f\\.html$).*)",
+      "source": "/((?!api/|src/|assets/|_vercel/|googled76b598ca5c8891f\\.html$|sitemap\\.xml$|robots\\.txt$).*)",
       "destination": "/index.html"
     }
   ]

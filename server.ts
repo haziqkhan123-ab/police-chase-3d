@@ -702,16 +702,20 @@ async function startServer() {
   void SESSION_SECRET;
 
   // Serve Google Search Console verification file directly before SPA fallback
-  app.get('/googled76b598ca5c8891f.html', (_req, res) => {
-    const prodFile = path.resolve(process.cwd(), 'dist', 'googled76b598ca5c8891f.html');
-    const devFile = path.resolve(process.cwd(), 'public', 'googled76b598ca5c8891f.html');
+  const serveStaticPublicFile = (filename: string, contentType: string) => (_req: Request, res: Response) => {
+    const prodFile = path.resolve(process.cwd(), 'dist', filename);
+    const devFile = path.resolve(process.cwd(), 'public', filename);
     const target = fs.existsSync(prodFile) ? prodFile : devFile;
     if (fs.existsSync(target)) {
-      res.type('text/html').sendFile(target);
+      res.type(contentType).sendFile(target);
       return;
     }
-    res.status(404).send('Verification file not found');
-  });
+    res.status(404).send(`${filename} not found`);
+  };
+
+  app.get('/googled76b598ca5c8891f.html', serveStaticPublicFile('googled76b598ca5c8891f.html', 'text/html'));
+  app.get('/sitemap.xml', serveStaticPublicFile('sitemap.xml', 'application/xml'));
+  app.get('/robots.txt', serveStaticPublicFile('robots.txt', 'text/plain'));
 
   // Mount Vite middleware in dev, static build in production
   const isProd = process.env.NODE_ENV === 'production';

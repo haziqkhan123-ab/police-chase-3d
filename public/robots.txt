@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://police-chase-3d-6ebo.vercel.app/sitemap.xml
